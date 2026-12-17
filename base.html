@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pukhraj Masale — bring home the taste of tradition.">
+  <title>{% block title %}PUKHRAJ MASALE{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">✦</span><span>PUKHRAJ <small>MASALE</small></span></a>
+  <nav><a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('shop') }}">Shop</a><a href="{{ url_for('about') }}">Our Story</a><a href="{{ url_for('contact') }}">Contact</a></nav>
+  <a class="cart-link" href="{{ url_for('cart') }}">Cart <b>{{ cart_count }}</b></a>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flash-wrap">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+<main>{% block content %}{% endblock %}</main>
+<footer><div class="footer-brand">PUKHRAJ MASALE</div><p>Grandma’s Secret. The taste of tradition.</p><div class="footer-links"><a href="{{ url_for('shop') }}">Shop spices</a><a href="{{ url_for('about') }}">Our story</a><a href="{{ url_for('contact') }}">Contact</a></div><small>© {{ 2026 }} Pukhraj Masale. All rights reserved.</small></footer>
+</body></html>
