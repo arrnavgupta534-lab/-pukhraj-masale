@@ -1,0 +1,163 @@
+import os
+import sqlite3
+from datetime import datetime
+from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-before-deploying")
+DB_PATH = os.path.join(app.root_path, "store.db")
+WHATSAPP_NUMBER = os.environ.get("WHATSAPP_NUMBER", "919XXXXXXXXX")  # Replace with country code + number, no + sign
+
+DEFAULT_PRODUCTS = [
+    ("Pukhraj Haldi Powder", "Pure, vibrant turmeric for everyday cooking.", 80, "100 g", "haldi", "🌼"),
+    ("Pukhraj Red Chilli Powder", "Bold colour and balanced heat for your favourite dishes.", 95, "100 g", "mirchi", "🌶️"),
+    ("Pukhraj Dhaniya Powder", "Aromatic coriander powder with a homestyle flavour.", 75, "100 g", "dhaniya", "🌿"),
+    ("Pukhraj Garam Masala", "A warming blend to finish curries and snacks.", 110, "100 g", "blend", "✨"),
+    ("Pukhraj Kitchen King Masala", "A versatile blend for rich, delicious gravies.", 100, "100 g", "blend", "🍲"),
+    ("Pukhraj Jeera Powder", "Fresh earthy flavour for chaas, curries and snacks.", 85, "100 g", "spice", "🌱"),
+]
+
+def db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with db() as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT,
+            price REAL NOT NULL, pack_size TEXT, category TEXT, emoji TEXT, active INTEGER DEFAULT 1
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, customer_name TEXT NOT NULL, phone TEXT NOT NULL,
+            address TEXT NOT NULL, notes TEXT, items TEXT NOT NULL, total REAL NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        count = con.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+        if count == 0:
+            con.executemany("INSERT INTO products (name,description,price,pack_size,category,emoji) VALUES (?,?,?,?,?,?)", DEFAULT_PRODUCTS)
+
+@app.template_filter("money")
+def money(value):
+    return f"₹{float(value):,.0f}"
+
+def cart_details():
+    cart = session.get("cart", {})
+    ids = [int(k) for k in cart.keys() if str(k).isdigit()]
+    if not ids:
+        return [], 0
+    with db() as con:
+        rows = con.execute(f"SELECT * FROM products WHERE active=1 AND id IN ({','.join('?' for _ in ids)})", ids).fetchall()
+    items, total = [], 0
+    for p in rows:
+        qty = int(cart.get(str(p["id"]), 0))
+        if qty > 0:
+            subtotal = p["price"] * qty
+            items.append({"product": p, "qty": qty, "subtotal": subtotal})
+            total += subtotal
+    return items, total
+
+@app.context_processor
+def inject_cart_count():
+    return {"cart_count": sum(int(v) for v in session.get("cart", {}).values())}
+
+@app.route("/")
+def home():
+    with db() as con:
+        products = con.execute("SELECT * FROM products WHERE active=1 ORDER BY id LIMIT 6").fetchall()
+    return render_template("index.html", products=products)
+
+@app.route("/shop")
+def shop():
+    category = request.args.get("category", "").strip()
+    with db() as con:
+        if category:
+            products = con.execute("SELECT * FROM products WHERE active=1 AND category=? ORDER BY id", (category,)).fetchall()
+        else:
+            products = con.execute("SELECT * FROM products WHERE active=1 ORDER BY id").fetchall()
+    return render_template("shop.html", products=products, category=category)
+
+@app.route("/product/<int:product_id>")
+def product(product_id):
+    with db() as con:
+        p = con.execute("SELECT * FROM products WHERE id=? AND active=1", (product_id,)).fetchone()
+    if not p:
+        abort(404)
+    return render_template("product.html", p=p)
+
+@app.post("/add-to-cart/<int:product_id>")
+def add_to_cart(product_id):
+    with db() as con:
+        p = con.execute("SELECT id FROM products WHERE id=? AND active=1", (product_id,)).fetchone()
+    if not p:
+        abort(404)
+    cart = session.get("cart", {})
+    cart[str(product_id)] = min(int(cart.get(str(product_id), 0)) + int(request.form.get("qty", 1)), 20)
+    session["cart"] = cart
+    flash("Added to your cart!", "success")
+    return redirect(request.referrer or url_for("shop"))
+
+@app.route("/cart")
+def cart():
+    items, total = cart_details()
+    return render_template("cart.html", items=items, total=total)
+
+@app.post("/update-cart")
+def update_cart():
+    cart = session.get("cart", {})
+    for key, value in request.form.items():
+        if key.startswith("qty_"):
+            pid = key[4:]
+            try:
+                qty = max(0, min(20, int(value)))
+            except ValueError:
+                qty = 1
+            if qty == 0:
+                cart.pop(pid, None)
+            else:
+                cart[pid] = qty
+    session["cart"] = cart
+    return redirect(url_for("cart"))
+
+@app.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    items, total = cart_details()
+    if not items:
+        flash("Your cart is empty.", "warning")
+        return redirect(url_for("shop"))
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        address = request.form.get("address", "").strip()
+        notes = request.form.get("notes", "").strip()
+        if not name or not phone or not address:
+            flash("Please fill in your name, phone number and delivery address.", "error")
+            return render_template("checkout.html", items=items, total=total)
+        summary = "; ".join(f'{x["product"]["name"]} x{x["qty"]}' for x in items)
+        with db() as con:
+            cur = con.execute(
+                "INSERT INTO orders (customer_name,phone,address,notes,items,total,created_at) VALUES (?,?,?,?,?,?,?)",
+                (name, phone, address, notes, summary, total, datetime.now().strftime("%d-%m-%Y %I:%M %p"))
+            )
+            order_id = cur.lastrowid
+        session["cart"] = {}
+        return render_template("order_success.html", order_id=order_id, name=name,
+                               whatsapp_number=WHATSAPP_NUMBER, summary=summary, total=total)
+    return render_template("checkout.html", items=items, total=total)
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html", whatsapp_number=WHATSAPP_NUMBER)
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("404.html"), 404
+
+init_db()
+
+if __name__ == "__main__":
+    app.run(debug=True)
