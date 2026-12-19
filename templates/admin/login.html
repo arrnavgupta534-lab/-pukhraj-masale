@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login | ANNAG PUKHRAJ MASALE{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+    <span class="eyebrow">SECURE ACCESS</span>
+    <h1>Admin Login</h1>
+    <p>Welcome back! Login to manage your store.</p>
+
+    <form method="POST" class="checkout-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>
+            Admin Password
+            <input
+                type="password"
+                name="password"
+                placeholder="Enter admin password"
+                required
+            >
+        </label>
+
+        <button type="submit" class="btn btn-dark full">
+            Login to Dashboard
+        </button>
+
+    </form>
+</section>
+{% endblock %}
