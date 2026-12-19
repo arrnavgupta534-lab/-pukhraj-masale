@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | ANNAG PUKHRAJ MASALE{% endblock %}
+
+{% block content %}
+<section class="section">
+
+    <span class="eyebrow">STORE MANAGEMENT</span>
+    <h1>Admin Dashboard</h1>
+    <p>Welcome to ANNAG PUKHRAJ MASALE management panel.</p>
+
+    <div class="admin-actions">
+        <a href="{{ url_for('admin_product_new') }}" class="btn btn-dark">
+            + Add New Product
+        </a>
+
+        <form method="POST" action="{{ url_for('admin_logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Logout</button>
+        </form>
+    </div>
+
+    <hr>
+
+    <h2>Our Products</h2>
+
+    {% if products %}
+        {% for product in products %}
+        <div class="summary">
+            <h3>{{ product.name }}</h3>
+
+            {% if product.image %}
+                <img src="{{ url_for('static', filename='uploads/' ~ product.image) }}"
+                     alt="{{ product.name }}" width="120">
+            {% endif %}
+
+            <p>Price: {{ product.price|money }}</p>
+            <p>Pack Size: {{ product.pack_size }}</p>
+
+            <a href="{{ url_for('admin_product_edit', product_id=product.id) }}"
+               class="btn btn-dark">Edit Product</a>
+
+            <form method="POST"
+                  action="{{ url_for('admin_product_delete', product_id=product.id) }}"
+                  onsubmit="return confirm('Are you sure you want to delete this product?');">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <button type="submit" class="btn">Delete Product</button>
+            </form>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No products available.</p>
+    {% endif %}
+
+    <hr>
+
+    <h2>Customer Orders</h2>
+
+    {% if orders %}
+        {% for order in orders %}
+        <div class="summary">
+            <h3>Order #{{ order.id }}</h3>
+            <p><b>Customer:</b> {{ order.customer_name }}</p>
+            <p><b>Phone:</b> {{ order.phone }}</p>
+            <p><b>Address:</b> {{ order.address }}</p>
+            <p><b>Products:</b> {{ order.items }}</p>
+            <p><b>Total:</b> {{ order.total|money }}</p>
+            <p><b>Date:</b> {{ order.created_at }}</p>
+            {% if order.notes %}
+                <p><b>Notes:</b> {{ order.notes }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No customer orders yet.</p>
+    {% endif %}
+
+</section>
+{% endblock %}
