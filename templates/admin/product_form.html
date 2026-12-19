@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if product %}Edit Product{% else %}Add Product{% endif %} | ANNAG PUKHRAJ MASALE
+{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+
+    <span class="eyebrow">STORE MANAGEMENT</span>
+
+    <h1>
+        {% if product %}
+            Edit Product
+        {% else %}
+            Add New Product
+        {% endif %}
+    </h1>
+
+    <form method="POST"
+          enctype="multipart/form-data"
+          class="checkout-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>
+            Product Name
+            <input type="text"
+                   name="name"
+                   value="{{ product.name if product else '' }}"
+                   placeholder="Enter product name"
+                   required>
+        </label>
+
+        <label>
+            Product Description
+            <textarea name="description"
+                      rows="3"
+                      placeholder="Enter product description">{{ product.description if product else '' }}</textarea>
+        </label>
+
+        <label>
+            Product Price (₹)
+            <input type="number"
+                   name="price"
+                   step="0.01"
+                   min="0.01"
+                   value="{{ product.price if product else '' }}"
+                   placeholder="Enter price"
+                   required>
+        </label>
+
+        <label>
+            Pack Size
+            <input type="text"
+                   name="pack_size"
+                   value="{{ product.pack_size if product else '' }}"
+                   placeholder="Example: 100 g">
+        </label>
+
+        <label>
+            Category
+            <select name="category">
+                {% set selected = product.category if product else 'spice' %}
+                {% for value, label in [
+                    ('haldi', 'Haldi'),
+                    ('mirchi', 'Mirchi'),
+                    ('dhaniya', 'Dhaniya'),
+                    ('blend', 'Masala Blend'),
+                    ('spice', 'Other Spices')
+                ] %}
+                <option value="{{ value }}"
+                    {% if selected == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Product Emoji
+            <input type="text"
+                   name="emoji"
+                   value="{{ product.emoji if product else '🌶️' }}"
+                   placeholder="🌶️">
+        </label>
+
+        <label>
+            Product Photo
+            <input type="file"
+                   name="image"
+                   accept=".jpg,.jpeg,.png,.webp">
+        </label>
+
+        {% if product and product.image %}
+        <p>Current Product Photo:</p>
+        <img
+            src="{{ url_for('static', filename='uploads/' ~ product.image) }}"
+            alt="{{ product.name }}"
+            width="150">
+        {% endif %}
+
+        <button type="submit" class="btn btn-dark full">
+            {% if product %}Update Product{% else %}Save Product{% endif %}
+        </button>
+
+        <a href="{{ url_for('admin_dashboard') }}" class="btn">
+            Cancel
+        </a>
+
+    </form>
+</section>
+{% endblock %}
