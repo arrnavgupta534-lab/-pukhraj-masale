@@ -1,1 +1,54 @@
-{% extends "base.html" %}{% block title %}Your Cart | PUKHRAJ MASALE{% endblock %}{% block content %}<section class="section narrow"><span class="eyebrow">YOUR SELECTION</span><h1>Your shopping cart.</h1>{% if items %}<form method="post" action="{{ url_for('update_cart') }}"><div class="cart-list">{% for item in items %}<div class="cart-row"><div class="mini-art">{{ item.product.emoji }}</div><div class="cart-name"><b>{{ item.product.name }}</b><small>{{ item.product.pack_size }} · {{ item.product.price|money }}</small></div><input aria-label="Quantity" type="number" name="qty_{{ item.product.id }}" min="0" max="20" value="{{ item.qty }}"><strong>{{ item.subtotal|money }}</strong></div>{% endfor %}</div><button class="btn btn-outline">Update cart</button></form><div class="cart-total"><span>Subtotal</span><strong>{{ total|money }}</strong></div><p class="muted">Delivery charges, if any, will be confirmed before dispatch.</p><a class="btn btn-dark full" href="{{ url_for('checkout') }}">Continue to checkout →</a>{% else %}<p>Your cart is waiting for something delicious.</p><a class="btn btn-dark" href="{{ url_for('shop') }}">Browse spices</a>{% endif %}</section>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Your Cart | ANNAG PUKHRAJ MASALE{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+  <span class="eyebrow">YOUR SELECTION</span>
+  <h1>Your shopping cart.</h1>
+
+  {% if items %}
+  <form method="post" action="{{ url_for('update_cart') }}">
+    <div class="cart-list">
+      {% for item in items %}
+      <div class="cart-row">
+        <div class="mini-art">{{ item.product.emoji }}</div>
+
+        <div class="cart-name">
+          <b>{{ item.product.name }}</b>
+          <small>{{ item.product.pack_size }} · {{ item.product.price|money }}</small>
+        </div>
+
+        <input aria-label="Quantity"
+               type="number"
+               name="qty_{{ item.product.id }}"
+               min="0"
+               max="20"
+               value="{{ item.qty }}">
+
+        <strong>{{ item.subtotal|money }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+
+    <button class="btn btn-outline">Update cart</button>
+  </form>
+
+  <div class="cart-total">
+    <span>Subtotal</span>
+    <strong>{{ total|money }}</strong>
+  </div>
+
+  <p class="muted">Delivery charges, if any, will be confirmed before dispatch.</p>
+
+  <a class="btn btn-dark full" href="{{ url_for('checkout') }}">
+    Continue to checkout →
+  </a>
+
+  {% else %}
+  <p>Your cart is waiting for something delicious.</p>
+  <a class="btn btn-dark" href="{{ url_for('shop') }}">Browse spices</a>
+  {% endif %}
+</section>
+{% endblock %}
