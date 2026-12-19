@@ -1,1 +1,25 @@
-{% extends "base.html" %}{% block title %}Contact | PUKHRAJ MASALE{% endblock %}{% block content %}<section class="page-hero"><span class="eyebrow">WE’D LOVE TO HEAR FROM YOU</span><h1>Let’s talk flavour.</h1><p>Questions about products or bulk orders? Get in touch.</p></section><section class="section narrow contact-card"><div class="contact-icon">✉</div><h2>Contact Pukhraj Masale</h2><p>For product enquiries, availability and orders, message us on WhatsApp.</p><a class="btn btn-dark" target="_blank" rel="noopener" href="https://wa.me/{{ whatsapp_number }}">Chat on WhatsApp →</a><p class="muted">Set your real WhatsApp number in app.py before publishing.</p></section>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Contact | ANNAG PUKHRAJ MASALE{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <span class="eyebrow">WE’D LOVE TO HEAR FROM YOU</span>
+  <h1>Let’s talk flavour.</h1>
+  <p>Questions about products or bulk orders? Get in touch.</p>
+</section>
+
+<section class="section narrow contact-card">
+  <div class="contact-icon">✉</div>
+  <h2>Contact ANNAG PUKHRAJ MASALE</h2>
+  <p>For product enquiries, availability and orders, message us on WhatsApp.</p>
+
+  <a class="btn btn-dark" target="_blank" rel="noopener"
+     href="https://wa.me/{{ whatsapp_number }}">
+    Chat on WhatsApp →
+  </a>
+
+  <p class="muted">Set your real WhatsApp number in app.py before publishing.</p>
+</section>
+{% endblock %}
